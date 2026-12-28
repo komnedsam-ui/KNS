@@ -395,9 +395,9 @@ function openActFromApp(appId){
 function renderTasks(){ document.getElementById('tasksList').innerHTML=(tasks||[]).map(t=>`<div class="card item"><b>${t.task}</b><div class="muted">${t.date||''}</div></div>`).join('') || '<div class="card">Задач нет</div>'; }
 function renderDeals(){ document.getElementById('dealsList').innerHTML=(deals||[]).map(d=>`<div class="card item"><b>Сделка ${String(d.id).slice(0,6)}</b><div class="muted">${d.amount||''} ₽ · ${d.status}</div></div>`).join('') || '<div class="card">Сделок нет</div>'; }
 function renderIncome(){ document.getElementById('incomeCard').innerHTML=`<h3>Мой доход</h3><div>Начислено: ${window._totalCommission||0} ₽ · Выплачено: ${window._paid||0} ₽ · Остаток: ${window._balance||0} ₽</div>`; document.getElementById('payoutsList').innerHTML=(payouts||[]).map(p=>`<div class="card item">${p.amount} ₽ · ${p.status}</div>`).join('') || '<div class="card">Выплат нет</div>'; }
-function renderReminders(){ document.getElementById('remindersList').innerHTML=(reminders||[]).map(r=>`<div class="card item"><b>${r.text}</b><div class="muted">${r.datetime}</div></div>`).join('') || '<div class="card">Напоминаний нет</div>'; }
-function renderArchive(){ document.getElementById('archiveList').innerHTML=(archive||[]).map(a=>`<div class="card item arch"><b>${a.title||a.type} — ${a.address}</b><div class="muted">${a.area||''} м² · ${a.price||''} · ${a.reason||''}</div></div>`).join('') || '<div class="card">Архив пуст</div>'; }
-function renderUsers(){ document.getElementById('usersList').innerHTML=(users||[]).map(u=>`<div class="card item"><b>${u.login}</b> · ${u.role} · ${u.access}</div>`).join('') || '<div class="card">Пользователей нет</div>'; }
+function renderReminders(){ const el = document.getElementById('remindersList'); if (!el) return; el.innerHTML=(S.reminders||[]).map(r=>`<div class="card item"><b>${r.text||r.title||''}</b><div class="muted">${r.date||''}</div></div>`).join(''); }
+function renderArchive(){ const el = document.getElementById('archiveList'); if (!el) return; el.innerHTML=(S.archive||[]).map(a=>`<div class="card item"><b>${a.title||a.address||''}</b></div>`).join(''); }
+function renderUsers(){ const el = document.getElementById('usersList'); if (!el) return; el.innerHTML=(S.users||[]).map(u=>`<div class="card item"><b>${u.login||''}</b> — ${u.role||''}</div>`).join(''); }
 
 function num(v){ const s=String(v||'').replace(/[^\d.,]/g,'').replace(',','.'); const n=parseFloat(s); return isNaN(n)?0:n; }
 
