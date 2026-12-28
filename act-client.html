@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Акт показа — KNS</title>
+<style>
+  :root{--green:#5c9c7e;--green-d:#2f6b4f;--ink:#123826;--muted:#4f6b5c;--line:#cfe4d8;--bg:#f6faf7}
+  *{box-sizing:border-box}
+  body{font-family:Arial,sans-serif;background:var(--bg);color:var(--ink);margin:0;padding:16px}
+  .sheet{max-width:800px;margin:0 auto;background:#fff;border-radius:12px;padding:28px;box-shadow:0 4px 18px rgba(47,107,79,.12)}
+  .head{display:flex;align-items:center;gap:14px;border-bottom:2px solid var(--green);padding-bottom:14px;margin-bottom:18px}
+  .head img{height:48px}
+  .head h1{font-size:20px;margin:0;color:var(--green-d)}
+  .head .sub{font-size:12px;color:var(--muted);margin-top:2px}
+  .meta{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:13px;color:var(--muted);margin-bottom:16px}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  td{padding:9px 10px;border-bottom:1px solid #e6f0ea;vertical-align:top}
+  td.k{width:42%;color:var(--muted);font-weight:700}
+  td.v{font-weight:700}
+  .plan-box{margin-top:18px;padding:14px;background:#f1f8f4;border:1px solid #cfe4d8;border-radius:10px}
+  .plan-box b{display:block;margin-bottom:8px;font-size:14px}
+  .plan-btn{display:inline-block;padding:11px 18px;border-radius:10px;background:var(--green);color:#fff;text-decoration:none;font-weight:700;font-size:14px}
+  .note{margin-top:16px;font-size:13px;color:var(--muted);line-height:1.5}
+  .sign{margin-top:28px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:20px;font-size:13px}
+  .sign div{flex:1;min-width:200px}
+  .sign .line{border-bottom:1px solid #8aa79a;height:28px;margin-bottom:4px}
+  .sign .cap{color:var(--muted);font-size:12px}
+  .btns{max-width:800px;margin:16px auto 0;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+  .btns button{padding:11px 18px;border:0;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;background:var(--green);color:#fff}
+  .btns button.ghost{background:#fff;color:var(--green-d);border:1px solid var(--line)}
+  .empty{max-width:800px;margin:40px auto;background:#fff;border-radius:12px;padding:28px;text-align:center;color:var(--muted);font-size:14px}
+  .footer{max-width:800px;margin:18px auto 0;text-align:center;font-size:11px;color:var(--muted)}
+  @media print{
+    body{background:#fff;padding:0}
+    .sheet{box-shadow:none;border-radius:0;padding:0;max-width:none}
+    .btns,.footer{display:none!important}
+    .plan-box{break-inside:avoid}
+    @page{size:A4;margin:18mm}
+  }
+</style>
+</head>
+<body>
+
+<div id="content"></div>
+<div class="btns" id="btns">
+  <button class="ghost" onclick="window.close()">Закрыть</button>
+  <button onclick="window.print()">🖨 Печать</button>
+</div>
+<div class="footer" id="footer"></div>
+
+<script>
+function esc(v){ return String(v==null?'':v).replace(/[&<>"']/g, s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s])); }
+
+function render(){
+  let data=null;
+  try{ data=JSON.parse(localStorage.getItem('act_object')||'null'); }catch(e){ data=null; }
+  const content=document.getElementById('content');
+  const btns=document.getElementById('btns');
+  const footer=document.getElementById('footer');
+
+  if(!data){
+    content.innerHTML='<div class="empty">Данные акта не переданы.<br>Откройте акт показа из CRM (кнопка «📄 Акт» в объекте или заявке).</div>';
+    btns.style.display='none';
+    footer.style.display='none';
+    return;
+  }
+
+  const rows=[
+    ['Тип объекта', data['Тип объекта']],
+    ['Адрес', data['Адрес']],
+    ['Площадь, м²', data['Площадь_м2']],
+    ['Цена', data['Цена']?data['Цена']+' ₽':''],
+    ['Тип сделки', data['Тип сделки']],
+    ['Мощность, кВт', data['Мощность']],
+    ['Примечание', data['Примечание']],
+    ['Собственник', data['Собственник']],
+    ['Телефон собственника', data['Телефон собственника']],
+    ['Компания', data['Компания']]
+  ].filter(r=>r[1]!==undefined && r[1]!==null && String(r[1]).trim()!=='');
+
+  const plan=String(data['План']||'').trim();
+
+  const html=`
+    <div class="sheet">
+      <div class="head">
+        <img src="logo2.png" alt="KNS" onerror="if(this.src.indexOf('logo.png')===-1){this.src='logo.png'}else{this.style.display='none'}">
+        <div>
+          <h1>Акт показа объекта</h1>
+          <div class="sub">Компания KNS · недвижимость и коммерческие помещения</div>
+        </div>
+      </div>
+      <div class="meta">
+        <div>Дата показа: <b>${esc(data['Дата показа']||new Date().toLocaleDateString('ru-RU'))}</b></div>
+        <div>Сотрудник: <b>${esc(data['Сотрудник']||'—')}</b></div>
+      </div>
+      <table>
+        ${rows.map(r=>`<tr><td class="k">${esc(r[0])}</td><td class="v">${esc(r[1])}</td></tr>`).join('')}
+      </table>
+      ${plan?`<div class="plan-box"><b>План помещения</b><a class="plan-btn" href="${esc(plan)}" target="_blank" rel="noopener">📐 Открыть план</a></div>`:''}
+      <div class="note">
+        Настоящий акт подтверждает показ объекта, указанного выше. Информация носит ознакомительный характер
+        и не является публичной офертой. Актуальность цены и наличия объекта уточняйте у сотрудника KNS.
+      </div>
+      <div class="sign">
+        <div>
+          <div class="line"></div>
+          <div class="cap">Сотрудник KNS: ${esc(data['Сотрудник']||'')}</div>
+        </div>
+        <div>
+          <div class="line"></div>
+          <div class="cap">Клиент / представитель</div>
+        </div>
+      </div>
+    </div>`;
+  content.innerHTML=html;
+  footer.textContent='CRM KNS · акт показа сформирован автоматически';
+}
+
+render();
+window.addEventListener('storage', (e)=>{ if(e.key==='act_object') render(); });
+</script>
+</body>
+</html>
