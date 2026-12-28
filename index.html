@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#5c9c7e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>CRM — KNS</title>
+<link rel="manifest" href="crm-manifest.json">
+<link rel="icon" href="logo2.png">
+<link rel="apple-touch-icon" href="logo2.png">
+<style>
+  :root{--green:#5c9c7e;--green-l:#e6f4ec;--green-d:#2f6b4f;--purple:#8c6bb1;--purple-l:#f0e9f7;--red:#c0605a;--red-l:#f6dcd9;--bg:#f6faf7;--ink:#123826}
+  *{box-sizing:border-box}
+  body{font-family:Arial,sans-serif;background:var(--bg);color:var(--ink);margin:0;padding:16px}
+  h2{font-size:19px;margin:0 0 12px;text-align:center}
+  h3{font-size:15px;margin:12px 0 6px;color:#1f4a35}
+  label{display:block;font-size:13px;font-weight:700;margin:8px 0 4px}
+  input,select,textarea{width:100%;padding:10px;border:1px solid #cfe4d8;border-radius:8px;font-size:16px;background:#fbfdfb;font-family:inherit}
+  .row{display:flex;gap:8px;flex-wrap:wrap}.row>div{flex:1;min-width:140px}
+  button{width:100%;margin-top:10px;padding:13px;border:0;border-radius:10px;background:var(--green);color:#fff;font-size:15px;font-weight:700;cursor:pointer}
+  button.alt{background:#7fb69a}button.alt2{background:#2f6b4f}button.purple{background:var(--purple)}button.red{background:var(--red)}
+  button.small{width:auto;padding:6px 10px;font-size:12px;margin:0}
+  button.outline{background:#fff;color:var(--green-d);border:1px solid #cfe4d8}
+  .card{background:#fff;border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:0 3px 12px rgba(47,107,79,.08)}
+  .tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+  .tabs button{flex:0 0 auto;min-width:100px;background:#e6f4ec;color:#2f6b4f;margin:0;padding:10px}
+  .tabs button.active{background:var(--green);color:#fff}
+  .tab{display:none}.tab.active{display:block}
+  .hidden{display:none!important}
+  .badge{display:inline-block;border-radius:20px;padding:3px 10px;font-size:12px;font-weight:700}
+  .badge.ok{background:var(--green-l);color:#2f6b4f}.badge.delay{background:var(--purple-l);color:#5b3f7e}.badge.arch{background:var(--red-l);color:#8a2b24}
+  .item{border-bottom:1px solid #e6f0ea;padding:12px 0}.item:last-child{border-bottom:0}
+  .item.work{border-left:5px solid var(--green);padding-left:10px}
+  .item.delay{border-left:5px solid var(--purple);padding-left:10px;background:var(--purple-l)}
+  .item.arch{border-left:5px solid var(--red);padding-left:10px;background:var(--red-l)}
+  .actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .actions a,.actions button{font-size:12px;font-weight:700;padding:6px 10px;border-radius:20px;text-decoration:none;color:#fff;background:var(--green);border:0;cursor:pointer;width:auto;margin:0}
+  .comment{font-size:12px;background:#f1f8f4;border-radius:8px;padding:6px 8px;margin:4px 0}
+  .muted{font-size:12px;color:#4f6b5c;margin-top:3px}
+  .login{max-width:360px;margin:30px auto;background:#fff;border-radius:14px;padding:20px;box-shadow:0 4px 16px rgba(47,107,79,.12)}
+  .help{font-size:12px;color:#c0605a;margin-top:8px;text-align:center}
+  .filters-bar{background:#fbfdfb;border:1px solid #d6eadf;border-radius:12px;padding:12px;margin-bottom:12px}
+  .filters-bar .row{margin-bottom:8px}
+  .form-box{background:#f1f8f4;border:1px solid #cfe4d8;border-radius:12px;padding:14px;margin-bottom:12px}
+  .check-list{max-height:220px;overflow-y:auto;background:#fff;border:1px solid #cfe4d8;border-radius:8px;padding:8px;margin-top:6px}
+  .check-item{display:flex;align-items:flex-start;gap:8px;padding:6px 0;border-bottom:1px solid #eef5f1;font-size:13px}
+  .check-item:last-child{border-bottom:0}
+  .check-item input[type=checkbox]{width:auto;margin-top:2px}
+</style>
+</head>
+<body>
+<div id="loginScreen" class="login">
+  <img src="logo2.png" alt="KNS" style="height:48px;display:block;margin:0 auto 10px" onerror="if(this.src.indexOf('logo.png')===-1){this.src='logo.png'}else{this.style.display='none'}">
+  <h2>Вход в CRM KNS</h2>
+  <label>Логин</label><input id="loginUser" autocapitalize="none" autocorrect="off" placeholder="Введите логин">
+  <label>Пароль</label><input id="loginPass" type="password" autocapitalize="none" autocorrect="off" placeholder="Введите пароль">
+  <button onclick="login()">Войти</button>
+  <div class="help" id="loginStatus"></div>
+</div>
+
+<div id="app" class="hidden">
+  <div class="card" style="display:flex;justify-content:space-between;align-items:center">
+    <div style="display:flex;align-items:center;gap:8px">
+      <img src="logo2.png" alt="KNS" style="height:28px" onerror="if(this.src.indexOf('logo.png')===-1){this.src='logo.png'}else{this.style.display='none'}">
+      <b id="whoami" class="hidden">—</b>
+      <span class="badge ok" id="roleBadge"></span>
+      <span class="badge delay hidden" id="cityBadge"></span>
+    </div>
+    <button class="small outline" onclick="logout()">Выйти</button>
+  </div>
+
+  <div class="tabs" id="tabs">
+    <button class="active" onclick="showTab('tabObj')" id="btnObj">Объекты</button>
+    <button onclick="showTab('tabCli')" id="btnCli">Клиенты</button>
+    <button onclick="showTab('tabApp')" id="btnApp">Заявки</button>
+    <button onclick="showTab('tabTenders')" id="btnTenders">Торги</button>
+    <button onclick="showTab('tabMore')" id="btnMore">Меню</button> 
+  </div>
+
+  <div class="tab active" id="tabObj">
+    <div id="ownerObjControls" class="hidden" style="margin-bottom:12px">
+      <button class="alt2" style="margin-top:0" onclick="toggleBox('newObjBox')">+ Добавить объект</button>
+      <div id="newObjBox" class="form-box hidden" style="margin-top:10px">
+        <h3>Новый объект</h3>
+        <div class="row">
+          <div><label>Тип объекта</label>
+            <select id="noType">
+              <option value="Торговое помещение">Торговое помещение</option>
+              <option value="Стрит-ритейл">Стрит-ритейл</option>
+              <option value="Офис">Офис</option>
+              <option value="ПСН (свободного назначения)">ПСН (свободного назначения)</option>
+              <option value="Общепит">Общепит</option>
+              <option value="Склад / Производство">Склад / Производство</option>
+              <option value="Здание / ОСЗ">Здание / ОСЗ</option>
+              <option value="Земельный участок">Земельный участок</option>
+            </select>
+          </div>
+          <div><label>Тип сделки</label>
+            <select id="noDeal">
+              <option value="Аренда">Аренда</option>
+              <option value="Продажа">Продажа</option>
+            </select>
+          </div>
+        </div>
+        <div class="row">
+          <div><label>Город</label>
+            <select id="noCity" onchange="updateDistrictOptions()">
+              <option value="Самара">Самара</option>
+              <option value="Москва">Москва</option>
+            </select>
+          </div>
+          <div><label>Район</label>
+            <select id="noDistrict"></select>
+          </div>
+        </div>
+        <div class="row">
+          <div style="flex:2"><label>Улица</label><input id="noStreet" placeholder="ул. Ташкентская"></div>
+          <div><label>Номер дома</label><input id="noHouse" placeholder="92"></div>
+        </div>
+        <div class="row">
+          <div><label>Площадь, м²</label><input id="noArea" type="number" step="0.1" placeholder="220.5"></div>
+          <div><label>Цена, ₽</label><input id="noPrice" placeholder="1 500"></div>
+          <div><label>Мощность, кВт</label><input id="noPower" placeholder="25"></div>
+        </div>
+        <label>Кому подходит</label>
+        <select id="noSuitable">
+          <option value="Любой вид деятельности">Любой вид деятельности</option>
+          <option value="Продуктовый ритейл / Алкомаркет">Продуктовый ритейл / Алкомаркет</option>
+          <option value="Аптека / Оптика">Аптека / Оптика</option>
+          <option value="Общепит / Кафе / Пекарня">Общепит / Кафе / Пекарня</option>
+          <option value="ПВЗ (Wildberries, Ozon, Яндекс)">ПВЗ (Wildberries, Ozon, Яндекс)</option>
+          <option value="Банк / Финансы">Банк / Финансы</option>
+          <option value="Салон красоты / Медицина">Салон красоты / Медицина</option>
+          <option value="Услуги / Сервис">Услуги / Сервис</option>
+          <option value="Офис / Представительство">Офис / Представительство</option>
+          <option value="Склад / Мастерская">Склад / Мастерская</option>
+        </select>
+        <div class="row">
+          <div><label>Собственник</label><input id="noOwner" placeholder="Имя"></div>
+          <div><label>Телефон</label><input id="noPhone" placeholder="+7 ..."></div>
+        </div>
+        <label>Примечание</label><input id="noNote" placeholder="за м² + к/у, 1 этаж, отдельный вход...">
+        <button id="btnSaveObj" onclick="saveObject()">Сохранить объект</button>
+      </div>
+    </div>
+
+    <div class="filters-bar">
+      <div class="row">
+        <div style="flex:2"><label>Общий фильтр (текст, число или диапазон)</label><input id="objCommon" placeholder="Ташкентская, 220, 100-300, KNST..." oninput="debouncedObj()"></div>
+        <div><button class="small alt" onclick="resetObjFilters()">Сбросить</button></div>
+      </div>
+      <div class="row">
+        <div><label>Статус</label>
+          <select id="objFilter" onchange="renderObjects()"><option value="">Все</option><option value="Отработано">🟢 В работе</option><option value="Отложено">🟣 Пока отложено</option></select></div>
+        <div><label>Ответственный</label>
+          <select id="objRespFilter" onchange="renderObjects()"><option value="">Все</option></select></div>
+        <div id="cityFilterWrap"><label>Город</label>
+          <select id="objCityFilter" onchange="renderObjects()"><option value="">Все</option></select></div>
+      </div>
+    </div>
+    <div id="objectsList"></div>
+  </div>
+
+  <div class="tab" id="tabCli">
+    <div id="ownerCliControls" class="hidden" style="margin-bottom:12px">
+      <button class="alt2" style="margin-top:0" onclick="toggleBox('newCliBox')">+ Добавить клиента / компанию</button>
+      <div id="newCliBox" class="form-box hidden" style="margin-top:10px">
+        <h3>Новая запись</h3>
+        <div class="row">
+          <div><label>Тип</label><select id="ncKind"><option value="client">Клиент</option><option value="company">Компания</option></select></div>
+          <div><label>Имя / Название</label><input id="ncName" placeholder="Иван или ООО Альфа"></div>
+        </div>
+        <div class="row">
+          <div><label>Телефон</label><input id="ncPhone" placeholder="+7 ..."></div>
+          <div><label>Email</label><input id="ncEmail" placeholder="mail@example.ru"></div>
+        </div>
+        <label>Канал / Сегмент</label><input id="ncChannel" placeholder="Авито, Ритейл, Общепит...">
+        <button onclick="saveClient()">Сохранить</button>
+      </div>
+    </div>
+
+    <div class="filters-bar">
+      <div class="row">
+        <div style="flex:2"><label>Общий фильтр (имя, телефон, число, диапазон)</label><input id="cliCommon" placeholder="Иван, +7 900, 100-300..." oninput="debouncedCli()"></div>
+        <div><button class="small alt" onclick="resetCliFilters()">Сбросить</button></div>
+      </div>
+    </div>
+    <div id="clientsList"></div>
+  </div>
+
+  <div class="tab" id="tabApp">
+    <div class="filters-bar">
+      <div class="row">
+        <div style="flex:2"><label>Общий фильтр (компания, телефон, число, диапазон)</label><input id="appCommon" placeholder="ООО Альфа, +7 900, 100-300..." oninput="renderApplications()"></div>
+        <div><button class="small alt" onclick="resetAppFilters()">Сбросить</button></div>
+      </div>
+      <div class="row">
+        <div><label>Тип</label>
+          <select id="appFilter" onchange="renderApplications()"><option value="">Все</option><option value="object">📩 По объекту</option><option value="company">🏢 От компании</option><option value="callback">📞 Обратный звонок</option></select></div>
+        <div><label>Статус</label>
+          <select id="appStatusFilter" onchange="renderApplications()"><option value="">Все</option><option value="Новая">Новая</option><option value="В работе">В работе</option><option value="Закрыта">Закрыта</option></select></div>
+      </div>
+    </div>
+    <div id="applicationsList"></div>
+  </div>
+
+  <div class="tab" id="tabTenders">
+    <div class="filters-bar">
+      <div class="row">
+        <div><label>Поиск</label><input id="tenderSearch" placeholder="Адрес, цена..." oninput="renderTenders()"></div>
+        <div><label>Город</label>
+          <select id="tenderCity" onchange="renderTenders()"><option value="">Все</option><option value="Самара">Самара</option><option value="Москва">Москва</option></select></div>
+      </div>
+    </div>
+    <div class="card"><button class="alt" style="margin-top:0" onclick="loadTenders().then(renderTenders)">Обновить</button></div>
+    <div id="tendersList"></div>
+  </div>
+
+  <div class="tab" id="tabMore">
+    <div class="card">
+      <h3>Работа</h3>
+      <div class="actions">
+        <button class="small" onclick="showTab('tabTask')">Задачи</button>
+        <button class="small" onclick="showTab('tabDeal')">Сделки</button>
+        <button class="small" onclick="showTab('tabIncome')">Доход</button>
+        <button class="small" onclick="showTab('tabSel')">Подборки</button>
+        <button class="small" onclick="showTab('tabPlan')">План</button>
+      </div>
+      <div id="ownerMenuSection">
+        <h3>Служебное</h3>
+        <div class="actions">
+          <button class="small" onclick="showTab('tabArc')">Архив</button>
+          <button class="small" onclick="showTab('tabReport')">Отчёты</button>
+          <button class="small" onclick="showTab('tabAudit')">История</button>
+          <button class="small" onclick="showTab('tabUsr')">Пользователи</button>
+          <button class="small" onclick="showTab('tabGroup')">Группы</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tab" id="tabTask">
+    <div style="margin-bottom:12px">
+      <button class="alt2" style="margin-top:0" onclick="toggleBox('newTaskBox')">+ Новая задача</button>
+      <div id="newTaskBox" class="form-box hidden" style="margin-top:10px">
+        <h3>Добавить задачу</h3>
+        <label>Описание задачи</label><input id="ntText" placeholder="Позвонить собственнику, организовать показ...">
+        <div class="row">
+          <div><label>Дата</label><input id="ntDate" type="date"></div>
+          <div><label>Исполнитель</label><select id="ntAssignee"></select></div>
+        </div>
+        <label>Объект (необязательно)</label><select id="ntObj"></select>
+        <button onclick="saveTask()">Сохранить задачу</button>
+      </div>
+    </div>
+    <div id="tasksList"></div>
+  </div>
+
+  <div class="tab" id="tabDeal"><div class="card"><h3>Мои сделки</h3><div id="dealsList"></div></div></div>
+  <div class="tab" id="tabIncome"><div class="card" id="incomeCard"></div><div id="payoutsList"></div></div>
+
+  <div class="tab" id="tabSel">
+    <div style="margin-bottom:12px">
+      <button class="alt2" style="margin-top:0" onclick="openNewSelection()">+ Создать подборку</button>
+      <div id="newSelBox" class="form-box hidden" style="margin-top:10px">
+        <h3>Новая подборка для клиента</h3>
+        <div class="row">
+          <div><label>Название подборки</label><input id="nsTitle" placeholder="Стрит-ритейл под аптеку"></div>
+          <div><label>Клиент</label><input id="nsClient" placeholder="Имя или компания"></div>
+        </div>
+        <label>Выберите объекты (отметьте галочками)</label>
+        <input id="nsSearch" placeholder="Быстрый поиск по адресу или ID..." oninput="renderSelCheckboxes()">
+        <div id="nsObjList" class="check-list"></div>
+        <label>Комментарий к подборке</label><input id="nsNote" placeholder="Условия, примечание для клиента...">
+        <button onclick="saveSelection()">Сохранить подборку</button>
+      </div>
+    </div>
+    <div id="selectionsList"></div>
+  </div>
+
+  <div class="tab" id="tabPlan"><div class="card"><h3>План команды</h3><div id="planList"></div></div></div>
+  <div class="tab" id="tabArc"><div class="card"><h3>Архив</h3><div id="archiveList"></div></div></div>
+  <div class="tab" id="tabReport"><div class="card"><h3>Отчёты</h3><div id="reportList"></div></div></div>
+  <div class="tab" id="tabAudit"><div class="card"><h3>История</h3><div id="auditList"></div></div></div>
+  <div class="tab" id="tabUsr"><div class="card"><h3>Пользователи</h3><div id="usersList"></div></div></div>
+  <div class="tab" id="tabGroup"><div class="card"><h3>Группы</h3><div id="groupsList"></div></div></div>
+</div>
+
+<script>
+const API_URL='https://script.google.com/macros/s/AKfycbw9Cs5ruyDcNE1mai6IFvatkVP1C-ER1ehYyN46MSxAzJKfN-dc4kwgDxi339f-b3PTGg/exec';
+const DISTRICTS={
+  'Самара':['Железнодорожный','Кировский','Красноглинский','Куйбышевский','Ленинский','Октябрьский','Промышленный','Самарский','Советский'],
+  'Москва':['ЦАО','САО','СВАО','ВАО','ЮВАО','ЮАО','ЮЗАО','ЗАО','СЗАО','ЗелАО','ТиНАО']
+};
+let objects=[],clients=[],companies=[],users=[],comments=[],reminders=[],archive=[],deals=[],payouts=[],tasks=[],requests=[],applications=[],selections=[],plan=[],planComments=[],audit=[],groups=[],tenders=[];
+let currentUser=null;
+
+function updateDistrictOptions(){
+  const city=document.getElementById('noCity')?.value||'Самара';
+  const el=document.getElementById('noDistrict');
+  if(!el) return;
+  const list=DISTRICTS[city]||[];
+  el.innerHTML='<option value="">Не указан</option>'+list.map(d=>`<option value="${d}">${d}</option>`).join('');
+}
+
+async function api(action, params={}){
+  const qs=new URLSearchParams({action, ...params}).toString();
+  const res=await fetch(`${API_URL}?${qs}`, {cache:'no-store'});
+  return res.json();
+}
+
+function toggleBox(id){ document.getElementById(id).classList.toggle('hidden'); }
+
+async function login(){
+  const rawU=document.getElementById('loginUser').value.trim();
+  const rawP=document.getElementById('loginPass').value.trim();
+  if(!rawU||!rawP){ document.getElementById('loginStatus').textContent='Введите логин и пароль'; return; }
+  document.getElementById('loginStatus').textContent='Вход...';
+  const u=rawU.toLowerCase();
+  const passVariants=[...new Set([rawP, rawP.toLowerCase(), rawP.toUpperCase(), rawP.charAt(0).toUpperCase()+rawP.slice(1).toLowerCase()])];
+  let r={ok:false};
+  for(const pv of passVariants){
+    r=await api('login',{login:u,pass:pv});
+    if(r.ok) break;
+  }
+  if(!r.ok){ document.getElementById('loginStatus').textContent=r.error||'Неверный логин или пароль'; return; }
+  currentUser=r.user;
+  localStorage.setItem('crm_user', JSON.stringify(currentUser));
+  await enterApp();
+}
+
+async function enterApp(){
+  document.getElementById('loginScreen').classList.add('hidden');
+  document.getElementById('app').classList.remove('hidden');
+  document.getElementById('whoami').textContent=currentUser.login;
+  document.getElementById('roleBadge').textContent=currentUser.role;
+  updateDistrictOptions();
+  await loadDB();
+  const cb=document.getElementById('cityBadge');
+  if(currentUser.city){ cb.textContent=currentUser.city; cb.classList.remove('hidden'); }
+  else { cb.classList.add('hidden'); }
+  applyModules();
+  renderAll();
+}
+
+function logout(){ localStorage.removeItem('crm_user'); location.reload(); }
+function isOwner(){ return currentUser && currentUser.role==='Владелец'; }
+function hasModule(name){ if(!currentUser) return false; if(isOwner()) return true; return (currentUser.modules||[]).includes(name); }
+
+function applyModules(){
+  const owner=isOwner();
+  document.getElementById('ownerObjControls').classList.toggle('hidden', !owner);
+  document.getElementById('ownerCliControls').classList.toggle('hidden', !owner);
+  document.getElementById('ownerMenuSection').classList.toggle('hidden', !owner);
+  document.getElementById('btnCli').style.display=(owner && hasModule('Клиенты'))?'':'none';
+  document.getElementById('btnApp').style.display=(owner && hasModule('Заявки'))?'':'none';
+  document.getElementById('btnTenders').style.display=(owner && hasModule('Торги'))?'':'none';
+  if(currentUser.city){
+    const cf=document.getElementById('objCityFilter');
+    if(cf){ cf.value=currentUser.city; }
+    if(!owner){ document.getElementById('cityFilterWrap').classList.add('hidden'); }
+  }
+}
+
+async function loadDB(){
+  const d=await api('get',{caller:currentUser?currentUser.login:''});
+  if(!d.ok){ alert('Ошибка загрузки: '+d.error); return; }
+  users=(d.users||[]).slice(1).map(r=>({
+    login:String(r[0]||'').trim(),
+    role:String(r[1]||'').trim(),
+    access:String(r[2]||'').trim(),
+    last:r[3],
+    changed:r[4],
+    modules:r[5]?String(r[5]).split(',').map(x=>x.trim()).filter(Boolean):[],
+    requireApproval:String(r[6]).toLowerCase()==='on',
+    city:String(r[7]||'').trim()
+  }));
+  if(currentUser){
+    const found=users.find(x=>x.login.toLowerCase()===String(currentUser.login).toLowerCase());
+    if(found){
+      currentUser.city=found.city||'';
+      currentUser.role=found.role||currentUser.role;
+      localStorage.setItem('crm_user', JSON.stringify(currentUser));
+      document.getElementById('roleBadge').textContent=currentUser.role;
+    }
+  }
+  objects=toObjects(d.objects);
+  if(!isOwner()){
+    objects=objects.map(o=>{
+      const copy={...o};
+      ['Телефон','Телефон собственника','Имя','Собственник','Email'].forEach(k=>{ if(copy[k]!==undefined) copy[k]='Скрыто'; });
+      return copy;
+    });
+    if(currentUser && currentUser.city){
+      objects=objects.filter(o=>String(o['Город']||'').trim().toLowerCase()===currentUser.city.toLowerCase());
+    }
+  }
+  clients=isOwner()?toObjects(d.clients):[];
+  companies=isOwner()?toObjects(d.companies):[];
+  comments=(d.comments||[]).slice(1).map(r=>({id:r[0],objectId:r[1],author:r[2],date:r[3],text:r[4]}));
+  reminders=(d.reminders||[]).slice(1).map(r=>({id:r[0],datetime:r[1],who:r[2],objectId:r[3],client:r[4],text:r[5],status:r[6],author:r[7]}));
+  archive=(d.archive||[]).slice(1).map(r=>({id:r[0],title:r[7],type:r[6],address:r[5],area:r[8],price:r[10],archived:r[23],reason:r[24]}));
+  requests=(d.requests||[]).slice(1).map(r=>({id:r[0],type:r[1],recordId:r[2],requester:r[3],owner:r[4],status:r[5],date:r[6],comment:r[7]}));
+  if(currentUser) await loadDashboard();
+  await loadSelections();
+  if(isOwner() && hasModule('Заявки')) await loadApplications();
+  if(isOwner() && hasModule('Торги')) await loadTenders();
+  buildFilters();
+}
+
+async function saveObject(){
+  if(!isOwner()) return;
+  const street=document.getElementById('noStreet').value.trim();
+  const house=document.getElementById('noHouse').value.trim();
+  const fullAddr=[street, house].filter(Boolean).join(', ');
+  if(!street){ alert('Укажите улицу объекта'); return; }
+  const btn=document.getElementById('btnSaveObj');
+  btn.disabled=true; btn.textContent='Сохранение...';
+  const r=await api('add_object',{
+    caller:currentUser.login,
+    author:currentUser.login,
+    type:document.getElementById('noType').value,
+    dealType:document.getElementById('noDeal').value,
+    city:document.getElementById('noCity').value,
+    district:document.getElementById('noDistrict').value,
+    street:street,
+    house:house,
+    address:fullAddr,
+    area:document.getElementById('noArea').value.trim(),
+    price:document.getElementById('noPrice').value.trim(),
+    power:document.getElementById('noPower').value.trim(),
+    suitable:document.getElementById('noSuitable').value,
+    owner:document.getElementById('noOwner').value.trim(),
+    phone:document.getElementById('noPhone').value.trim(),
+    note:document.getElementById('noNote').value.trim()
+  });
+  btn.disabled=false; btn.textContent='Сохранить объект';
+  if(!r.ok){ alert(r.error||'Ошибка сохранения'); return; }
+  ['noStreet','noHouse','noArea','noPrice','noPower','noOwner','noPhone','noNote'].forEach(id=>document.getElementById(id).value='');
+  toggleBox('newObjBox');
+  await loadDB(); renderObjects();
+}
+
+async function saveClient(){
+  if(!isOwner()) return;
+  const kind=document.getElementById('ncKind').value;
+  const name=document.getElementById('ncName').value.trim();
+  const phone=document.getElementById('ncPhone').value.trim();
+  const email=document.getElementById('ncEmail').value.trim();
+  const channel=document.getElementById('ncChannel').value.trim();
+  if(!name && !phone){ alert('Укажите имя или телефон'); return; }
+  const dup=await api('check_duplicate',{type:kind,name,phone,email});
+  if(dup.duplicate && !confirm('Найден дубликат ('+dup.reason+'). Всё равно добавить?')) return;
+  const action=kind==='company'?'add_company':'add_client';
+  const r=await api(action,{caller:currentUser.login,name,phone,email,channel,segment:channel});
+  if(!r.ok){ alert(r.error||'Ошибка сохранения'); return; }
+  ['ncName','ncPhone','ncEmail','ncChannel'].forEach(id=>document.getElementById(id).value='');
+  toggleBox('newCliBox');
+  await loadDB(); renderClients();
+}
+
+async function addObjComment(id){
+  const text=prompt('Введите комментарий по объекту:');
+  if(!text || !text.trim()) return;
+  await api('add_comment',{objectId:id,author:currentUser.login,text:text.trim()});
+  await loadDB(); renderObjects();
+}
+
+async function changeObjStatus(id,status){
+  await api('set_status',{id,status,author:currentUser.login});
+  await loadDB(); renderObjects();
+}
+
+async function archiveObj(id){
+  const reason=prompt('Причина переноса в архив:');
+  if(reason===null) return;
+  await api('archive',{id,reason,author:currentUser.login});
+  await loadDB(); renderObjects(); renderArchive();
+}
+
+async function loadDashboard(){
+  if(!currentUser) return;
+  const r=await api('get_agent_dashboard',{login:currentUser.login});
+  const localTasks=JSON.parse(localStorage.getItem('kns_local_tasks')||'[]');
+  if(!r.ok){ tasks=localTasks; return; }
+  deals=(r.deals||[]).map(x=>({id:x[0],objectId:x[1],clientId:x[2],agent:x[3],dealType:x[4],amount:x[5],rate:x[6],commission:x[7],status:x[8],created:x[9],closed:x[10]}));
+  payouts=(r.payouts||[]).map(x=>({id:x[0],agent:x[1],dealId:x[2],amount:x[3],date:x[4],status:x[5],comment:x[6]}));
+  window._totalCommission=r.totalCommission; window._paid=r.paid; window._balance=r.balance;
+  tasks=[...(r.tasks||[]), ...localTasks];
+}
+
+async function saveTask(){
+  const text=document.getElementById('ntText').value.trim();
+  const date=document.getElementById('ntDate').value;
+  const assignee=document.getElementById('ntAssignee').value||currentUser.login;
+  const objectId=document.getElementById('ntObj').value||'';
+  if(!text){ alert('Введите текст задачи'); return; }
+  const r=await api('add_task',{author:currentUser.login,task:text,date,assignee,objectId});
+  if(!r.ok){
+    const local=JSON.parse(localStorage.getItem('kns_local_tasks')||'[]');
+    local.unshift({id:'LOC-'+Date.now(),task:text,date,assignee,objectId,status:'В работе'});
+    localStorage.setItem('kns_local_tasks',JSON.stringify(local));
+  }
+  document.getElementById('ntText').value='';
+  toggleBox('newTaskBox');
+  await loadDashboard(); renderTasks();
+}
+
+async function completeTask(id){
+  if(String(id).startsWith('LOC-')){
+    const local=JSON.parse(localStorage.getItem('kns_local_tasks')||'[]').filter(t=>t.id!==id);
+    localStorage.setItem('kns_local_tasks',JSON.stringify(local));
+  } else {
+    await api('update_task',{id,status:'Выполнено',caller:currentUser.login});
+  }
+  await loadDashboard(); renderTasks();
+}
+
+async function loadSelections(){
+  const local=JSON.parse(localStorage.getItem('kns_local_selections')||'[]');
+  const r=await api('get_selections');
+  const remote=(r.ok && r.selections)?r.selections.slice(1).map(x=>({id:x[0],date:x[1],author:x[2],title:x[3],client:x[4],objectIds:String(x[5]||'').split(',').map(s=>s.trim()).filter(Boolean),note:x[6]})):[];
+  selections=[...remote, ...local];
+}
+
+function openNewSelection(){
+  toggleBox('newSelBox');
+  renderSelCheckboxes();
+}
+
+function renderSelCheckboxes(){
+  const q=(document.getElementById('nsSearch')?.value||'').toLowerCase();
+  const checked=new Set([...document.querySelectorAll('#nsObjList input:checked')].map(c=>c.value));
+  const list=objects.filter(o=>!q || [o['ID'],o['Адрес'],o['Улица'],o['Тип объекта'],o['Город']].join(' ').toLowerCase().includes(q));
+  document.getElementById('nsObjList').innerHTML=list.map(o=>{
+    const id=String(o['ID']||'');
+    const addr=o['Адрес']||[o['Улица'],o['Дом']].filter(Boolean).join(', ');
+    return `<label class="check-item"><input type="checkbox" value="${id}" ${checked.has(id)?'checked':''}><span><b>${o['Тип объекта']||''}</b> — ${addr} (${o['Площадь_м2']||''} м², ${o['Цена']||''} ₽)</span></label>`;
+  }).join('')||'<div class="muted">Объекты не найдены</div>';
+}
+
+async function saveSelection(){
+  const title=document.getElementById('nsTitle').value.trim()||'Подборка объектов';
+  const client=document.getElementById('nsClient').value.trim();
+  const note=document.getElementById('nsNote').value.trim();
+  const objectIds=[...document.querySelectorAll('#nsObjList input:checked')].map(c=>c.value);
+  if(!objectIds.length){ alert('Выберите хотя бы один объект'); return; }
+  const r=await api('add_selection',{author:currentUser.login,title,client,objectIds:objectIds.join(','),note});
+  if(!r.ok){
+    const local=JSON.parse(localStorage.getItem('kns_local_selections')||'[]');
+    local.unshift({id:'SEL-'+Date.now(),date:new Date().toISOString(),author:currentUser.login,title,client,objectIds,note});
+    localStorage.setItem('kns_local_selections',JSON.stringify(local));
+  }
+  ['nsTitle','nsClient','nsNote','nsSearch'].forEach(id=>document.getElementById(id).value='');
+  toggleBox('newSelBox');
+  await loadSelections(); renderSelections();
+}
+
+function copySelectionText(selId){
+  const s=selections.find(x=>String(x.id)===String(selId));
+  if(!s) return;
+  const lines=[`Подборка: ${s.title}${s.client?' ('+s.client+')':''}`,''];
+  s.objectIds.forEach((oid,idx)=>{
+    const o=objects.find(x=>String(x['ID'])===String(oid));
+    if(o){
+      const addr=o['Адрес']||[o['Улица'],o['Дом']].filter(Boolean).join(', ');
+      lines.push(`${idx+1}. ${o['Тип объекта']||'Объект'} — ${o['Город']||''}, ${addr}`);
+      lines.push(`   Площадь: ${o['Площадь_м2']||'—'} м² | Цена: ${o['Цена']||'—'} ₽ ${o['Примечание']||''}`);
+      if(o['Мощность']) lines.push(`   Мощность: ${o['Мощность']} кВт`);
+      if(o['Подходит_под']) lines.push(`   Подходит под: ${o['Подходит_под']}`);
+      lines.push('');
+    }
+  });
+  if(s.note) lines.push(`Комментарий: ${s.note}`);
+  const text=lines.join('
+');
+  if(navigator.clipboard){ navigator.clipboard.writeText(text).then(()=>alert('Текст подборки скопирован!')); }
+  else { prompt('Скопируйте текст подборки:', text); }
+}
+
+async function loadApplications(){
+  const r=await api('get_applications');
+  applications=(r.applications||[]).slice(1).map(x=>({id:x[0],date:x[1],type:x[2],objectId:x[3],company:x[4],name:x[5],phone:x[6],email:x[7],dealType:x[8],city:x[9],district:x[10],objectType:x[11],areaMin:x[12],areaMax:x[13],budget:x[14],message:x[15],status:x[16],source:x[17]}));
+}
+async function loadTenders(){
+  const r=await api('get_tenders');
+  tenders=(r.tenders||[]).slice(1).map(x=>({id:x[0],date:x[1],source:x[2],address:x[3],area:x[4],price:x[5],link:x[6],status:x[7],comment:x[8]}));
+}
+function toObjects(table){ if(!table||!table.length) return []; const h=table[0]; return table.slice(1).map(row=>{ const o={}; h.forEach((k,i)=>o[k]=row[i]); return o; }); }
+function renderAll(){ renderObjects(); renderClients(); renderTasks(); renderDeals(); renderIncome(); renderSelections(); renderArchive(); renderUsers(); renderApplications(); renderTenders(); }
+function showTab(id){ document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.id===id)); document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b.getAttribute('onclick').includes(id))); }
+
+function buildFilters(){
+  const cities=[...new Set(objects.map(o=>o['Город']).filter(Boolean))].sort();
+  const resps=[...new Set(objects.map(o=>o['Ответственный']).filter(Boolean))].sort();
+  fill('objCityFilter',cities); fill('objRespFilter',resps);
+  if(currentUser && currentUser.city){
+    const cf=document.getElementById('objCityFilter');
+    if(cf) cf.value=currentUser.city;
+  }
+  const ntAssignee=document.getElementById('ntAssignee');
+  if(ntAssignee){
+    ntAssignee.innerHTML=users.map(u=>`<option value="${u.login}" ${u.login===currentUser.login?'selected':''}>${u.role} (${u.city||'Все'})</option>`).join('')||`<option value="${currentUser.login}">${currentUser.role}</option>`;
+  }
+  const ntObj=document.getElementById('ntObj');
+  if(ntObj){
+    ntObj.innerHTML='<option value="">Без привязки</option>'+objects.map(o=>`<option value="${o['ID']}">${o['ID']} — ${o['Адрес']||o['Улица']||''}</option>`).join('');
+  }
+}
+function fill(id,vals){ const el=document.getElementById(id); if(!el)return; const cur=el.value; el.innerHTML='<option value="">Все</option>'+vals.map(v=>`<option value="${v}">${v}</option>`).join(''); if(vals.includes(cur)) el.value=cur; }
+function resetObjFilters(){
+  ['objCommon','objFilter','objRespFilter'].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; });
+  const cf=document.getElementById('objCityFilter');
+  if(cf) cf.value=(!isOwner() && currentUser.city)?currentUser.city:'';
+  renderObjects();
+}
+function resetCliFilters(){ ['cliCommon'].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; }); renderClients(); }
+function resetAppFilters(){ ['appCommon','appFilter','appStatusFilter'].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; }); renderApplications(); }
+let objTimer=null; function debouncedObj(){ clearTimeout(objTimer); objTimer=setTimeout(renderObjects,250); }
+let cliTimer=null; function debouncedCli(){ clearTimeout(cliTimer); cliTimer=setTimeout(renderClients,250); }
+function parseRange(q){ const m=String(q).match(/^(\d+[.,]?\d*)\s*[-–—\.]{1,2}\s*(\d+[.,]?\d*)$/); if(!m) return null; const a=parseFloat(m[1].replace(',','.')); const b=parseFloat(m[2].replace(',','.')); if(isNaN(a)||isNaN(b)) return null; return [Math.min(a,b),Math.max(a,b)]; }
+function isNumericQuery(q){ const s=String(q).trim().replace(',','.'); return /^\d+(\.\d+)?$/.test(s) || !!parseRange(q); }
+function matchesObject(o,q){
+  if(!q) return true;
+  const query=String(q).trim().toLowerCase();
+  const text=[o['ID'],o['Адрес'],o['Улица'],o['Тип объекта'],o['Заголовок'],o['Доп_информация'],o['Подходит_под'],o['Ответственный'],o['Город'],o['Район'],o['Тип сделки']].join(' ').toLowerCase();
+  const nums=[num(o['Площадь_м2']),num(o['Цена']),num(o['Мощность'])];
+  const range=parseRange(query);
+  if(range) return nums.some(v=>v>=range[0]&&v<=range[1]);
+  if(isNumericQuery(query)){ const t=parseFloat(query.replace(',','.')); return nums.some(v=>Math.abs(v-t)<=Math.max(1,t*0.01)) || text.includes(query); }
+  return text.includes(query);
+}
+function matchesClient(c,q){
+  if(!q) return true;
+  const query=String(q).trim().toLowerCase();
+  const text=[c['ID'],c['Клиент'],c['Телефон'],c['Email'],c['Компания'],c['Город'],c['Район'],c['Ответственный']].join(' ').toLowerCase();
+  const nums=[num(c['Площадь_от']),num(c['Площадь_до']),num(c['Цена_до'])];
+  const range=parseRange(query);
+  if(range) return nums.some(v=>v>=range[0]&&v<=range[1]);
+  if(isNumericQuery(query)){ const t=parseFloat(query.replace(',','.')); return nums.some(v=>Math.abs(v-t)<=1) || text.includes(query); }
+  return text.includes(query);
+}
+function matchesApp(a,q){
+  if(!q) return true;
+  const query=String(q).trim().toLowerCase();
+  const text=[a.id,a.company,a.name,a.phone,a.email,a.city,a.district,a.objectType,a.message].join(' ').toLowerCase();
+  const nums=[num(a.areaMin),num(a.areaMax),num(a.budget)];
+  const range=parseRange(query);
+  if(range) return nums.some(v=>v>=range[0]&&v<=range[1]);
+  if(isNumericQuery(query)){ const t=parseFloat(query.replace(',','.')); return nums.some(v=>Math.abs(v-t)<=1) || text.includes(query); }
+  return text.includes(query);
+}
+
+function renderObjects(){
+  const common=(document.getElementById('objCommon')?.value||'').trim();
+  const st=document.getElementById('objFilter')?.value||'';
+  const resp=document.getElementById('objRespFilter')?.value||'';
+  const city=document.getElementById('objCityFilter')?.value||'';
+  const owner=isOwner();
+  const list=objects.filter(o=>{
+    if(!matchesObject(o,common)) return false;
+    if(st && String(o['Статус']||'Отработано')!==st) return false;
+    if(resp && String(o['Ответственный']||'')!==resp) return false;
+    if(city && String(o['Город']||'')!==city) return false;
+    return true;
+  });
+  document.getElementById('objectsList').innerHTML=list.map(o=>{
+    const stt=o['Статус']||'Отработано';
+    const addr=o['Адрес']||o['Улица']||'';
+    const objComments=comments.filter(c=>String(c.objectId)===String(o['ID']));
+    return `<div class="card item ${stt==='Отработано'?'work':stt==='Отложено'?'delay':'arch'}">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+        <b>${o['Тип объекта']||''} — ${addr}</b>
+        <span class="badge ${stt==='Отработано'?'ok':stt==='Отложено'?'delay':'arch'}">${stt==='Отработано'?'В работе':stt==='Отложено'?'Пока отложено':'В архиве'}</span>
+      </div>
+      <div class="muted">№ ${o['ID']||''} · ${o['Город']||''}${o['Район']?' ('+o['Район']+')':''} · ${o['Площадь_м2']||''} м² · ${o['Цена']||''} ${o['Примечание']||''} · ${o['Тип сделки']||''}</div>
+      ${o['Мощность']?`<div class="muted">Мощность: ${o['Мощность']} кВт</div>`:''}
+      ${o['Подходит_под']?`<div class="muted">Подходит под: ${o['Подходит_под']}</div>`:''}
+      ${owner?`<div class="muted">Контакт: ${o['Имя']||o['Собственник']||'—'} · ${o['Телефон']||o['Телефон собственника']||'—'}</div>`:''}
+      <div class="muted">Ответственный: ${o['Ответственный']||'—'}</div>
+      ${objComments.map(c=>`<div class="comment"><b>${c.author}:</b> ${c.text}</div>`).join('')}
+      ${owner?`<div class="actions">
+        <button class="small" onclick="openAct('${o['ID']}')">📄 Акт</button>
+        <button class="small alt" onclick="addObjComment('${o['ID']}')">💬 Коммент</button>
+        ${stt!=='Отложено'?`<button class="small purple" onclick="changeObjStatus('${o['ID']}','Отложено')">🟣 Отложить</button>`:`<button class="small alt2" onclick="changeObjStatus('${o['ID']}','Отработано')">🟢 В работу</button>`}
+        <button class="small red" onclick="archiveObj('${o['ID']}')">🗄 Архив</button>
+      </div>`:''}
+    </div>`;
+  }).join('') || '<div class="card">Объектов нет</div>';
+}
+
+function renderClients(){
+  if(!isOwner()){ document.getElementById('clientsList').innerHTML=''; return; }
+  const common=(document.getElementById('cliCommon')?.value||'').trim();
+  const list=clients.filter(c=>matchesClient(c,common));
+  document.getElementById('clientsList').innerHTML=list.map(c=>`<div class="card item">
+    <b>${c['Клиент']||''}</b>
+    <div class="muted">${c['Телефон']||'—'} · ${c['Email']||'—'} · ${c['Канал']||''}</div>
+    <div class="muted">Город: ${c['Город']||'—'} · Ответственный: ${c['Ответственный']||'—'}</div>
+  </div>`).join('') || '<div class="card">Клиентов нет</div>';
+}
+
+function renderApplications(){
+  if(!isOwner()) return;
+  const common=(document.getElementById('appCommon')?.value||'').trim();
+  const f=document.getElementById('appFilter')?.value||'';
+  const st=document.getElementById('appStatusFilter')?.value||'';
+  const list=applications.filter(a=>{
+    if(!matchesApp(a,common)) return false;
+    if(f && a.type!==f) return false;
+    if(st && a.status!==st) return false;
+    return true;
+  });
+  document.getElementById('applicationsList').innerHTML=list.map(a=>`
+    <div class="card item">
+      <b>${a.type==='company'?'🏢 '+(a.company||'Компания'):a.type==='callback'?'📞 Обратный звонок':'📩 '+(a.objectId||'Объект')}</b>
+      <div class="muted">${a.name||''} · ${a.phone||''} · ${a.email||''}</div>
+      <div class="muted">${a.type==='company'?`Подбор: ${a.dealType||''} · ${a.city||''}, ${a.district||''} · ${a.objectType||''} · ${a.areaMin||''}–${a.areaMax||''} м² · до ${a.budget||''} ₽`:a.message||''}</div>
+      <div class="muted">Статус: ${a.status} · ${a.date?new Date(a.date).toLocaleString():''}</div>
+      <div class="actions">
+        <button class="small" onclick="setAppStatus('${a.id}','В работе')">В работу</button>
+        <button class="small alt2" onclick="setAppStatus('${a.id}','Закрыта')">Закрыть</button>
+        <button class="small" onclick="openActFromApp('${a.id}')">📄 Акт показа</button>
+      </div>
+    </div>`).join('') || '<div class="card">Заявок нет</div>';
+}
+async function setAppStatus(id,status){ await api('update_application',{id,status,caller:currentUser.login}); await loadApplications(); renderApplications(); }
+function renderTenders(){
+  if(!isOwner()) return;
+  const q=(document.getElementById('tenderSearch')?.value||'').toLowerCase();
+  const city=document.getElementById('tenderCity')?.value||'';
+  const list=tenders.filter(t=>{
+    if(city && String(t.comment||'')!==city) return false;
+    if(q && ![t.address,t.price,t.comment].join(' ').toLowerCase().includes(q)) return false;
+    return true;
+  });
+  document.getElementById('tendersList').innerHTML=list.map(t=>`
+    <div class="card item">
+      <b>${t.address||'Адрес не указан'}</b> · ${t.area||''} м² · ${t.price||''} ₽
+      <div class="muted">${t.source||''} · ${t.date?new Date(t.date).toLocaleDateString():''} · ${t.status||''}</div>
+      <div class="actions">
+        ${t.link?`<a class="small" href="${t.link}" target="_blank">Открыть лот</a>`:''}
+        <button class="small alt2" onclick="tenderToObject('${t.id}')">🏢 Создать объект</button>
+      </div>
+    </div>`).join('')||'<div class="card">Лотов нет</div>';
+}
+async function tenderToObject(id){
+  const r=await api('tender_to_object',{id,caller:currentUser.login});
+  if(!r.ok){ alert(r.error||'Ошибка'); return; }
+  alert('Создан объект: '+r.objectId);
+  await loadTenders(); renderTenders(); await loadDB(); renderObjects();
+}
+function openAct(id){
+  const o=objects.find(x=>String(x['ID'])===String(id));
+  if(!o){ alert('Объект не найден'); return; }
+  const data={
+    'Тип объекта':o['Тип объекта']||o['Заголовок']||'Объект',
+    'Адрес':o['Адрес']||o['Улица']||'',
+    'Площадь_м2':o['Площадь_м2']||'',
+    'Цена':o['Цена']||'',
+    'Примечание':o['Примечание']||'',
+    'Тип сделки':o['Тип сделки']||'',
+    'Мощность':o['Мощность']||'',
+    'Собственник':o['Имя']||o['Собственник']||'',
+    'Телефон собственника':o['Телефон']||o['Телефон собственника']||'',
+    'Дата показа':new Date().toLocaleDateString('ru-RU'),
+    'Компания':'',
+    'Сотрудник':currentUser.login
+  };
+  localStorage.setItem('act_object',JSON.stringify(data));
+  window.open('act-client.html','_blank');
+}
+function openActFromApp(appId){
+  const a=applications.find(x=>x.id===appId);
+  if(!a){ alert('Заявка не найдена'); return; }
+  const o=objects.find(x=>String(x['ID'])===String(a.objectId))||{};
+  const data={
+    'Тип объекта':o['Тип объекта']||'Объект',
+    'Адрес':o['Адрес']||o['Улица']||'',
+    'Площадь_м2':o['Площадь_м2']||'',
+    'Цена':o['Цена']||'',
+    'Примечание':o['Примечание']||'',
+    'Тип сделки':o['Тип сделки']||a.dealType||'',
+    'Мощность':o['Мощность']||'',
+    'Собственник':o['Имя']||a.name||'',
+    'Телефон собственника':o['Телефон']||a.phone||'',
+    'Дата показа':new Date().toLocaleDateString('ru-RU'),
+    'Компания':a.company||a.name||'',
+    'Сотрудник':currentUser.login
+  };
+  localStorage.setItem('act_object',JSON.stringify(data));
+  window.open('act-client.html','_blank');
+}
+function renderTasks(){
+  document.getElementById('tasksList').innerHTML=(tasks||[]).map(t=>`
+    <div class="card item">
+      <b>${t.task}</b>
+      <div class="muted">${t.date||'Без даты'}${t.objectId?' · Объект: '+t.objectId:''}</div>
+      <div class="actions">
+        ${t.id?`<button class="small alt2" onclick="completeTask('${t.id}')">✅ Выполнено</button>`:''}
+      </div>
+    </div>`).join('') || '<div class="card">Задач нет</div>';
+}
+function renderSelections(){
+  document.getElementById('selectionsList').innerHTML=(selections||[]).map(s=>`
+    <div class="card item">
+      <b>${s.title}</b>${s.client?' — '+s.client:''}
+      <div class="muted">Объектов: ${s.objectIds.length} (${s.objectIds.join(', ')})</div>
+      ${s.note?`<div class="muted">${s.note}</div>`:''}
+      <div class="actions">
+        <button class="small" onclick="copySelectionText('${s.id}')">📋 Скопировать для клиента</button>
+      </div>
+    </div>`).join('') || '<div class="card">Подборок нет</div>';
+}
+function renderDeals(){ document.getElementById('dealsList').innerHTML=(deals||[]).map(d=>`<div class="card item"><b>Сделка ${String(d.id).slice(0,6)}</b><div class="muted">${d.amount||''} ₽ · ${d.status}</div></div>`).join('') || '<div class="card">Сделок нет</div>'; }
+function renderIncome(){ document.getElementById('incomeCard').innerHTML=`<h3>Мой доход</h3><div>Начислено: ${window._totalCommission||0} ₽ · Выплачено: ${window._paid||0} ₽ · Остаток: ${window._balance||0} ₽</div>`; document.getElementById('payoutsList').innerHTML=(payouts||[]).map(p=>`<div class="card item">${p.amount} ₽ · ${p.status}</div>`).join('') || '<div class="card">Выплат нет</div>'; }
+function renderArchive(){ document.getElementById('archiveList').innerHTML=(archive||[]).map(a=>`<div class="card item"><b>${a.title||a.address||''}</b><div class="muted">${a.reason||''}</div></div>`).join('') || '<div class="card">Архив пуст</div>'; }
+function renderUsers(){ document.getElementById('usersList').innerHTML=(users||[]).map(u=>`<div class="card item"><b>${u.role}</b>${u.city?' · '+u.city:''} <span class="badge ${u.access==='on'?'ok':'arch'}">${u.access}</span></div>`).join('') || '<div class="card">Пользователей нет</div>'; }
+function num(v){ const s=String(v||'').replace(/[^\d.,]/g,'').replace(',','.'); const n=parseFloat(s); return isNaN(n)?0:n; }
+
+(async function init(){
+  const saved=localStorage.getItem('crm_user');
+  if(saved){
+    currentUser=JSON.parse(saved);
+    await enterApp();
+  }
+})();
+</script>
+</body>
+</html>
